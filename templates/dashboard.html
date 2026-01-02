@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}لوحة التحكم - نظام إدارة العيادات والمستشفيات{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">لوحة التحكم</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-calendar"></i>
+                اليوم
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stats-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h3>{{ total_patients }}</h3>
+                        <p>إجمالي المرضى</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-people display-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stats-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h3>{{ today_appointments }}</h3>
+                        <p>مواعيد اليوم</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-calendar-check display-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stats-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h3>{{ pending_invoices }}</h3>
+                        <p>فواتير معلقة</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-receipt display-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stats-card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h3>{{ current_user.role|title }}</h3>
+                        <p>نوع المستخدم</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-person-badge display-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Upcoming Appointments -->
+    <div class="col-md-8 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-calendar-check"></i> المواعيد القادمة</h5>
+            </div>
+            <div class="card-body">
+                {% if upcoming_appointments %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>المريض</th>
+                                <th>الطبيب</th>
+                                <th>التاريخ والوقت</th>
+                                <th>النوع</th>
+                                <th>الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appointment in upcoming_appointments %}
+                            <tr>
+                                <td>
+                                    <strong>{{ appointment.patient.full_name }}</strong><br>
+                                    <small class="text-muted">{{ appointment.patient.patient_id }}</small>
+                                </td>
+                                <td>{{ appointment.doctor.full_name }}</td>
+                                <td>
+                                    {{ appointment.appointment_date.strftime('%Y-%m-%d') }}<br>
+                                    <small class="text-muted">{{ appointment.appointment_date.strftime('%H:%M') }}</small>
+                                </td>
+                                <td>
+                                    {% if appointment.appointment_type == 'consultation' %}
+                                        <span class="badge bg-primary">استشارة</span>
+                                    {% elif appointment.appointment_type == 'follow_up' %}
+                                        <span class="badge bg-info">متابعة</span>
+                                    {% elif appointment.appointment_type == 'emergency' %}
+                                        <span class="badge bg-danger">طوارئ</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ appointment.appointment_type }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if appointment.status == 'scheduled' %}
+                                        <span class="badge bg-success">مجدول</span>
+                                    {% elif appointment.status == 'completed' %}
+                                        <span class="badge bg-primary">مكتمل</span>
+                                    {% elif appointment.status == 'cancelled' %}
+                                        <span class="badge bg-danger">ملغي</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ appointment.status }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-calendar-x display-4 text-muted"></i>
+                    <p class="text-muted mt-2">لا توجد مواعيد قادمة</p>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                <a href="{{ url_for('appointments') }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-eye"></i>
+                    عرض جميع المواعيد
+                </a>
+                <a href="{{ url_for('add_appointment') }}" class="btn btn-success btn-sm">
+                    <i class="bi bi-plus"></i>
+                    إضافة موعد جديد
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-lightning"></i> إجراءات سريعة</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('add_patient') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-person-plus"></i>
+                        إضافة مريض جديد
+                    </a>
+                    <a href="{{ url_for('add_appointment') }}" class="btn btn-outline-success">
+                        <i class="bi bi-calendar-plus"></i>
+                        حجز موعد
+                    </a>
+                    <a href="{{ url_for('add_invoice') }}" class="btn btn-outline-info">
+                        <i class="bi bi-receipt"></i>
+                        إنشاء فاتورة
+                    </a>
+                    <a href="#" class="btn btn-outline-warning">
+                        <i class="bi bi-file-medical"></i>
+                        إضافة سجل طبي
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- System Info -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6><i class="bi bi-info-circle"></i> معلومات النظام</h6>
+            </div>
+            <div class="card-body">
+                <small class="text-muted">
+                    <div class="mb-2">
+                        <strong>المستخدم:</strong> {{ current_user.full_name }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>الدور:</strong> 
+                        {% if current_user.role == 'admin' %}
+                            مدير النظام
+                        {% elif current_user.role == 'doctor' %}
+                            طبيب
+                        {% elif current_user.role == 'nurse' %}
+                            ممرض/ة
+                        {% else %}
+                            موظف
+                        {% endif %}
+                    </div>
+                    <div>
+                        <strong>آخر دخول:</strong> الآن
+                    </div>
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-refresh dashboard every 5 minutes
+    setTimeout(function() {
+        location.reload();
+    }, 300000);
+</script>
+{% endblock %}

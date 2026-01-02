@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+
+{% block title %}{{ patient.full_name }} - تفاصيل المريض{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="bi bi-person"></i>
+        {{ patient.full_name }}
+        <small class="text-muted">({{ patient.patient_id }})</small>
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{{ url_for('add_appointment') }}?patient_id={{ patient.id }}" class="btn btn-success">
+                <i class="bi bi-calendar-plus"></i>
+                حجز موعد
+            </a>
+            <a href="#" class="btn btn-primary">
+                <i class="bi bi-file-medical"></i>
+                إضافة سجل طبي
+            </a>
+            <a href="#" class="btn btn-outline-secondary">
+                <i class="bi bi-pencil"></i>
+                تعديل
+            </a>
+        </div>
+        <a href="{{ url_for('patients') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Patient Information -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-person-vcard"></i> معلومات المريض</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-sm-4"><strong>رقم المريض:</strong></div>
+                    <div class="col-sm-8">{{ patient.patient_id }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4"><strong>الاسم:</strong></div>
+                    <div class="col-sm-8">{{ patient.full_name }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4"><strong>العمر:</strong></div>
+                    <div class="col-sm-8">{{ patient.age }} سنة</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4"><strong>الجنس:</strong></div>
+                    <div class="col-sm-8">
+                        {% if patient.gender == 'male' %}
+                            <span class="badge bg-primary">ذكر</span>
+                        {% else %}
+                            <span class="badge bg-info">أنثى</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4"><strong>تاريخ الميلاد:</strong></div>
+                    <div class="col-sm-8">{{ patient.date_of_birth.strftime('%Y-%m-%d') }}</div>
+                </div>
+                {% if patient.blood_type %}
+                <div class="row mb-3">
+                    <div class="col-sm-4"><strong>فصيلة الدم:</strong></div>
+                    <div class="col-sm-8"><span class="badge bg-danger">{{ patient.blood_type }}</span></div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Contact Information -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6><i class="bi bi-telephone"></i> معلومات الاتصال</h6>
+            </div>
+            <div class="card-body">
+                {% if patient.phone %}
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>الهاتف:</strong></div>
+                    <div class="col-sm-8">{{ patient.phone }}</div>
+                </div>
+                {% endif %}
+                {% if patient.email %}
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>البريد:</strong></div>
+                    <div class="col-sm-8">{{ patient.email }}</div>
+                </div>
+                {% endif %}
+                {% if patient.address %}
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>العنوان:</strong></div>
+                    <div class="col-sm-8">{{ patient.address }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Emergency Contact -->
+        {% if patient.emergency_contact or patient.emergency_phone %}
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6><i class="bi bi-exclamation-triangle"></i> جهة الاتصال للطوارئ</h6>
+            </div>
+            <div class="card-body">
+                {% if patient.emergency_contact %}
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>الاسم:</strong></div>
+                    <div class="col-sm-8">{{ patient.emergency_contact }}</div>
+                </div>
+                {% endif %}
+                {% if patient.emergency_phone %}
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>الهاتف:</strong></div>
+                    <div class="col-sm-8">{{ patient.emergency_phone }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Insurance Information -->
+        {% if patient.insurance_number or patient.insurance_provider %}
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6><i class="bi bi-shield-check"></i> معلومات التأمين</h6>
+            </div>
+            <div class="card-body">
+                {% if patient.insurance_number %}
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>رقم التأمين:</strong></div>
+                    <div class="col-sm-8">{{ patient.insurance_number }}</div>
+                </div>
+                {% endif %}
+                {% if patient.insurance_provider %}
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>الشركة:</strong></div>
+                    <div class="col-sm-8">{{ patient.insurance_provider }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Tabs Content -->
+    <div class="col-md-8">
+        <ul class="nav nav-tabs" id="patientTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="appointments-tab" data-bs-toggle="tab" data-bs-target="#appointments" type="button" role="tab">
+                    <i class="bi bi-calendar-check"></i>
+                    المواعيد ({{ appointments|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="medical-records-tab" data-bs-toggle="tab" data-bs-target="#medical-records" type="button" role="tab">
+                    <i class="bi bi-file-medical"></i>
+                    السجلات الطبية ({{ medical_records|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="invoices-tab" data-bs-toggle="tab" data-bs-target="#invoices" type="button" role="tab">
+                    <i class="bi bi-receipt"></i>
+                    الفواتير ({{ invoices|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="medical-info-tab" data-bs-toggle="tab" data-bs-target="#medical-info" type="button" role="tab">
+                    <i class="bi bi-heart-pulse"></i>
+                    المعلومات الطبية
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content" id="patientTabsContent">
+            <!-- Appointments Tab -->
+            <div class="tab-pane fade show active" id="appointments" role="tabpanel">
+                <div class="card">
+                    <div class="card-body">
+                        {% if appointments %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>التاريخ والوقت</th>
+                                        <th>الطبيب</th>
+                                        <th>النوع</th>
+                                        <th>الحالة</th>
+                                        <th>الملاحظات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for appointment in appointments %}
+                                    <tr>
+                                        <td>
+                                            {{ appointment.appointment_date.strftime('%Y-%m-%d') }}<br>
+                                            <small class="text-muted">{{ appointment.appointment_date.strftime('%H:%M') }}</small>
+                                        </td>
+                                        <td>{{ appointment.doctor.full_name }}</td>
+                                        <td>
+                                            {% if appointment.appointment_type == 'consultation' %}
+                                                <span class="badge bg-primary">استشارة</span>
+                                            {% elif appointment.appointment_type == 'follow_up' %}
+                                                <span class="badge bg-info">متابعة</span>
+                                            {% elif appointment.appointment_type == 'emergency' %}
+                                                <span class="badge bg-danger">طوارئ</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ appointment.appointment_type }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if appointment.status == 'scheduled' %}
+                                                <span class="badge bg-success">مجدول</span>
+                                            {% elif appointment.status == 'completed' %}
+                                                <span class="badge bg-primary">مكتمل</span>
+                                            {% elif appointment.status == 'cancelled' %}
+                                                <span class="badge bg-danger">ملغي</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ appointment.status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ appointment.notes or '-' }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-calendar-x display-4 text-muted"></i>
+                            <p class="text-muted mt-2">لا توجد مواعيد مسجلة</p>
+                            <a href="{{ url_for('add_appointment') }}?patient_id={{ patient.id }}" class="btn btn-primary">
+                                <i class="bi bi-calendar-plus"></i>
+                                حجز موعد جديد
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Medical Records Tab -->
+            <div class="tab-pane fade" id="medical-records" role="tabpanel">
+                <div class="card">
+                    <div class="card-body">
+                        {% if medical_records %}
+                        <div class="row">
+                            {% for record in medical_records %}
+                            <div class="col-12 mb-3">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <div class="d-flex justify-content-between">
+                                            <h6 class="mb-0">
+                                                <i class="bi bi-file-medical"></i>
+                                                زيارة {{ record.visit_date.strftime('%Y-%m-%d') }}
+                                            </h6>
+                                            <small class="text-muted">د. {{ record.doctor.full_name }}</small>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        {% if record.chief_complaint %}
+                                        <p><strong>الشكوى الرئيسية:</strong> {{ record.chief_complaint }}</p>
+                                        {% endif %}
+                                        {% if record.diagnosis %}
+                                        <p><strong>التشخيص:</strong> {{ record.diagnosis }}</p>
+                                        {% endif %}
+                                        {% if record.treatment %}
+                                        <p><strong>العلاج:</strong> {{ record.treatment }}</p>
+                                        {% endif %}
+                                        {% if record.prescription %}
+                                        <p><strong>الوصفة الطبية:</strong> {{ record.prescription }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-file-medical display-4 text-muted"></i>
+                            <p class="text-muted mt-2">لا توجد سجلات طبية</p>
+                            <a href="#" class="btn btn-primary">
+                                <i class="bi bi-plus"></i>
+                                إضافة سجل طبي
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Invoices Tab -->
+            <div class="tab-pane fade" id="invoices" role="tabpanel">
+                <div class="card">
+                    <div class="card-body">
+                        {% if invoices %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>رقم الفاتورة</th>
+                                        <th>تاريخ الإصدار</th>
+                                        <th>المبلغ الإجمالي</th>
+                                        <th>المبلغ المدفوع</th>
+                                        <th>المتبقي</th>
+                                        <th>الحالة</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for invoice in invoices %}
+                                    <tr>
+                                        <td><strong>{{ invoice.invoice_number }}</strong></td>
+                                        <td>{{ invoice.issue_date.strftime('%Y-%m-%d') }}</td>
+                                        <td>{{ "%.2f"|format(invoice.total_amount) }} ريال</td>
+                                        <td>{{ "%.2f"|format(invoice.paid_amount) }} ريال</td>
+                                        <td>{{ "%.2f"|format(invoice.remaining_amount) }} ريال</td>
+                                        <td>
+                                            {% if invoice.status == 'paid' %}
+                                                <span class="badge bg-success">مدفوعة</span>
+                                            {% elif invoice.status == 'pending' %}
+                                                <span class="badge bg-warning">معلقة</span>
+                                            {% elif invoice.status == 'overdue' %}
+                                                <span class="badge bg-danger">متأخرة</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ invoice.status }}</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-receipt display-4 text-muted"></i>
+                            <p class="text-muted mt-2">لا توجد فواتير</p>
+                            <a href="{{ url_for('add_invoice') }}?patient_id={{ patient.id }}" class="btn btn-primary">
+                                <i class="bi bi-plus"></i>
+                                إنشاء فاتورة جديدة
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Medical Information Tab -->
+            <div class="tab-pane fade" id="medical-info" role="tabpanel">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="row">
+                            {% if patient.allergies %}
+                            <div class="col-md-6 mb-3">
+                                <h6 class="text-danger"><i class="bi bi-exclamation-triangle"></i> الحساسية</h6>
+                                <div class="alert alert-warning">
+                                    {{ patient.allergies }}
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            {% if patient.medical_history %}
+                            <div class="col-md-6 mb-3">
+                                <h6 class="text-info"><i class="bi bi-clock-history"></i> التاريخ المرضي</h6>
+                                <div class="alert alert-info">
+                                    {{ patient.medical_history }}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        {% if not patient.allergies and not patient.medical_history %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-heart-pulse display-4 text-muted"></i>
+                            <p class="text-muted mt-2">لا توجد معلومات طبية إضافية</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

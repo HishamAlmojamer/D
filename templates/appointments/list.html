@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}إدارة المواعيد - نظام إدارة العيادات والمستشفيات{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">إدارة المواعيد</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('add_appointment') }}" class="btn btn-primary">
+            <i class="bi bi-calendar-plus"></i>
+            حجز موعد جديد
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-4">
+                <label for="date" class="form-label">التاريخ</label>
+                <input type="date" class="form-control" id="date" name="date" value="{{ date_filter }}">
+            </div>
+            <div class="col-md-4">
+                <label for="status" class="form-label">الحالة</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">جميع الحالات</option>
+                    <option value="scheduled" {{ 'selected' if status_filter == 'scheduled' }}>مجدول</option>
+                    <option value="completed" {{ 'selected' if status_filter == 'completed' }}>مكتمل</option>
+                    <option value="cancelled" {{ 'selected' if status_filter == 'cancelled' }}>ملغي</option>
+                    <option value="no_show" {{ 'selected' if status_filter == 'no_show' }}>لم يحضر</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-outline-primary me-2">
+                    <i class="bi bi-funnel"></i>
+                    تصفية
+                </button>
+                {% if date_filter or status_filter %}
+                <a href="{{ url_for('appointments') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x"></i>
+                    إلغاء التصفية
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Appointments Table -->
+<div class="card">
+    <div class="card-header">
+        <h5><i class="bi bi-calendar-check"></i> قائمة المواعيد ({{ appointments.total }} موعد)</h5>
+    </div>
+    <div class="card-body">
+        {% if appointments.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>التاريخ والوقت</th>
+                        <th>المريض</th>
+                        <th>الطبيب</th>
+                        <th>النوع</th>
+                        <th>المدة</th>
+                        <th>الحالة</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in appointments.items %}
+                    <tr>
+                        <td>
+                            <div>
+                                <strong>{{ appointment.appointment_date.strftime('%Y-%m-%d') }}</strong><br>
+                                <small class="text-muted">{{ appointment.appointment_date.strftime('%H:%M') }}</small>
+                            </div>
+                        </td>
+                        <td>
+                            <div>
+                                <strong>{{ appointment.patient.full_name }}</strong><br>
+                                <small class="text-muted">{{ appointment.patient.patient_id }}</small>
+                            </div>
+                        </td>
+                        <td>{{ appointment.doctor.full_name }}</td>
+                        <td>
+                            {% if appointment.appointment_type == 'consultation' %}
+                                <span class="badge bg-primary">استشارة</span>
+                            {% elif appointment.appointment_type == 'follow_up' %}
+                                <span class="badge bg-info">متابعة</span>
+                            {% elif appointment.appointment_type == 'emergency' %}
+                                <span class="badge bg-danger">طوارئ</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ appointment.appointment_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ appointment.duration }} دقيقة</td>
+                        <td>
+                            {% if appointment.status == 'scheduled' %}
+                                <span class="badge bg-success">مجدول</span>
+                            {% elif appointment.status == 'completed' %}
+                                <span class="badge bg-primary">مكتمل</span>
+                            {% elif appointment.status == 'cancelled' %}
+                                <span class="badge bg-danger">ملغي</span>
+                            {% elif appointment.status == 'no_show' %}
+                                <span class="badge bg-warning">لم يحضر</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ appointment.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                {% if appointment.status == 'scheduled' %}
+                                <button class="btn btn-outline-success" onclick="updateStatus({{ appointment.id }}, 'completed')" title="تم الانتهاء">
+                                    <i class="bi bi-check"></i>
+                                </button>
+                                <button class="btn btn-outline-danger" onclick="updateStatus({{ appointment.id }}, 'cancelled')" title="إلغاء">
+                                    <i class="bi bi-x"></i>
+                                </button>
+                                {% endif %}
+                                <a href="{{ url_for('patient_detail', id=appointment.patient.id) }}" class="btn btn-outline-primary" title="عرض المريض">
+                                    <i class="bi bi-person"></i>
+                                </a>
+                                <a href="#" class="btn btn-outline-info" title="تعديل">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if appointments.pages > 1 %}
+        <nav aria-label="Appointments pagination">
+            <ul class="pagination justify-content-center">
+                {% if appointments.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('appointments', page=appointments.prev_num, date=date_filter, status=status_filter) }}">السابق</a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in appointments.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != appointments.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('appointments', page=page_num, date=date_filter, status=status_filter) }}">{{ page_num }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if appointments.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('appointments', page=appointments.next_num, date=date_filter, status=status_filter) }}">التالي</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-calendar-x display-1 text-muted"></i>
+            <h4 class="text-muted mt-3">
+                {% if date_filter or status_filter %}
+                    لم يتم العثور على مواعيد مطابقة للتصفية
+                {% else %}
+                    لا توجد مواعيد مسجلة بعد
+                {% endif %}
+            </h4>
+            <p class="text-muted">
+                {% if date_filter or status_filter %}
+                    جرب تغيير معايير التصفية أو 
+                    <a href="{{ url_for('appointments') }}">عرض جميع المواعيد</a>
+                {% else %}
+                    ابدأ بحجز موعد جديد
+                {% endif %}
+            </p>
+            {% if not (date_filter or status_filter) %}
+            <a href="{{ url_for('add_appointment') }}" class="btn btn-primary">
+                <i class="bi bi-calendar-plus"></i>
+                حجز موعد جديد
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Status Update Modal -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">تحديث حالة الموعد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>هل أنت متأكد من تحديث حالة هذا الموعد؟</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-primary" id="confirmStatusUpdate">تأكيد</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentAppointmentId = null;
+let currentStatus = null;
+
+function updateStatus(appointmentId, status) {
+    currentAppointmentId = appointmentId;
+    currentStatus = status;
+    
+    let statusText = '';
+    switch(status) {
+        case 'completed':
+            statusText = 'مكتمل';
+            break;
+        case 'cancelled':
+            statusText = 'ملغي';
+            break;
+        case 'no_show':
+            statusText = 'لم يحضر';
+            break;
+    }
+    
+    $('#statusModal .modal-body p').text(`هل أنت متأكد من تحديث حالة هذا الموعد إلى "${statusText}"؟`);
+    $('#statusModal').modal('show');
+}
+
+$('#confirmStatusUpdate').click(function() {
+    if (currentAppointmentId && currentStatus) {
+        // Here you would make an AJAX call to update the status
+        // For now, we'll just reload the page
+        $.post('/api/appointments/' + currentAppointmentId + '/status', {
+            status: currentStatus
+        }).done(function() {
+            location.reload();
+        }).fail(function() {
+            alert('حدث خطأ أثناء تحديث الحالة');
+        });
+    }
+    $('#statusModal').modal('hide');
+});
+
+// Set today's date as default
+$(document).ready(function() {
+    if (!$('#date').val()) {
+        $('#date').val(new Date().toISOString().split('T')[0]);
+    }
+});
+</script>
+{% endblock %}

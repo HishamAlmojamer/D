@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}قائمة المرضى - نظام إدارة العيادات والمستشفيات{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">إدارة المرضى</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('add_patient') }}" class="btn btn-primary">
+            <i class="bi bi-person-plus"></i>
+            إضافة مريض جديد
+        </a>
+    </div>
+</div>
+
+<!-- Search Form -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-8">
+                <input type="text" class="form-control" name="search" placeholder="البحث بالاسم أو رقم المريض..." value="{{ search }}">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-outline-primary me-2">
+                    <i class="bi bi-search"></i>
+                    بحث
+                </button>
+                {% if search %}
+                <a href="{{ url_for('patients') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x"></i>
+                    إلغاء
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Patients Table -->
+<div class="card">
+    <div class="card-header">
+        <h5><i class="bi bi-people"></i> قائمة المرضى ({{ patients.total }} مريض)</h5>
+    </div>
+    <div class="card-body">
+        {% if patients.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>رقم المريض</th>
+                        <th>الاسم</th>
+                        <th>العمر</th>
+                        <th>الجنس</th>
+                        <th>رقم الهاتف</th>
+                        <th>تاريخ التسجيل</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for patient in patients.items %}
+                    <tr>
+                        <td>
+                            <strong class="text-primary">{{ patient.patient_id }}</strong>
+                        </td>
+                        <td>
+                            <div>
+                                <strong>{{ patient.full_name }}</strong>
+                                {% if patient.email %}
+                                <br><small class="text-muted">{{ patient.email }}</small>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>{{ patient.age }} سنة</td>
+                        <td>
+                            {% if patient.gender == 'male' %}
+                                <span class="badge bg-primary">ذكر</span>
+                            {% else %}
+                                <span class="badge bg-info">أنثى</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ patient.phone or '-' }}</td>
+                        <td>{{ patient.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="{{ url_for('patient_detail', id=patient.id) }}" class="btn btn-outline-primary" title="عرض التفاصيل">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="#" class="btn btn-outline-success" title="تعديل">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{{ url_for('add_appointment') }}?patient_id={{ patient.id }}" class="btn btn-outline-info" title="حجز موعد">
+                                    <i class="bi bi-calendar-plus"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if patients.pages > 1 %}
+        <nav aria-label="Patient pagination">
+            <ul class="pagination justify-content-center">
+                {% if patients.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('patients', page=patients.prev_num, search=search) }}">السابق</a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in patients.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != patients.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('patients', page=page_num, search=search) }}">{{ page_num }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if patients.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('patients', page=patients.next_num, search=search) }}">التالي</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-people display-1 text-muted"></i>
+            <h4 class="text-muted mt-3">
+                {% if search %}
+                    لم يتم العثور على مرضى مطابقين للبحث
+                {% else %}
+                    لا يوجد مرضى مسجلين بعد
+                {% endif %}
+            </h4>
+            <p class="text-muted">
+                {% if search %}
+                    جرب البحث بكلمات مختلفة أو 
+                    <a href="{{ url_for('patients') }}">عرض جميع المرضى</a>
+                {% else %}
+                    ابدأ بإضافة مريض جديد للنظام
+                {% endif %}
+            </p>
+            {% if not search %}
+            <a href="{{ url_for('add_patient') }}" class="btn btn-primary">
+                <i class="bi bi-person-plus"></i>
+                إضافة مريض جديد
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

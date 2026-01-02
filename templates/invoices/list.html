@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}إدارة الفواتير - نظام إدارة العيادات والمستشفيات{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">إدارة الفواتير</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('add_invoice') }}" class="btn btn-primary">
+            <i class="bi bi-receipt"></i>
+            إنشاء فاتورة جديدة
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-4">
+                <label for="status" class="form-label">حالة الفاتورة</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">جميع الحالات</option>
+                    <option value="pending" {{ 'selected' if status_filter == 'pending' }}>معلقة</option>
+                    <option value="paid" {{ 'selected' if status_filter == 'paid' }}>مدفوعة</option>
+                    <option value="overdue" {{ 'selected' if status_filter == 'overdue' }}>متأخرة</option>
+                    <option value="cancelled" {{ 'selected' if status_filter == 'cancelled' }}>ملغية</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="search" class="form-label">البحث</label>
+                <input type="text" class="form-control" id="search" name="search" placeholder="رقم الفاتورة أو اسم المريض...">
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-outline-primary me-2">
+                    <i class="bi bi-funnel"></i>
+                    تصفية
+                </button>
+                {% if status_filter %}
+                <a href="{{ url_for('invoices') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x"></i>
+                    إلغاء التصفية
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ invoices.total }}</h4>
+                        <p class="mb-0">إجمالي الفواتير</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-receipt display-6"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ invoices.items|selectattr('status', 'equalto', 'paid')|list|length }}</h4>
+                        <p class="mb-0">فواتير مدفوعة</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-check-circle display-6"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ invoices.items|selectattr('status', 'equalto', 'pending')|list|length }}</h4>
+                        <p class="mb-0">فواتير معلقة</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-clock display-6"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-danger">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ invoices.items|selectattr('status', 'equalto', 'overdue')|list|length }}</h4>
+                        <p class="mb-0">فواتير متأخرة</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-exclamation-triangle display-6"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Invoices Table -->
+<div class="card">
+    <div class="card-header">
+        <h5><i class="bi bi-receipt"></i> قائمة الفواتير</h5>
+    </div>
+    <div class="card-body">
+        {% if invoices.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>رقم الفاتورة</th>
+                        <th>المريض</th>
+                        <th>تاريخ الإصدار</th>
+                        <th>المبلغ الإجمالي</th>
+                        <th>المبلغ المدفوع</th>
+                        <th>المتبقي</th>
+                        <th>الحالة</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for invoice in invoices.items %}
+                    <tr>
+                        <td>
+                            <strong class="text-primary">{{ invoice.invoice_number }}</strong>
+                        </td>
+                        <td>
+                            <div>
+                                <strong>{{ invoice.patient.full_name }}</strong><br>
+                                <small class="text-muted">{{ invoice.patient.patient_id }}</small>
+                            </div>
+                        </td>
+                        <td>{{ invoice.issue_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <strong>{{ "%.2f"|format(invoice.total_amount) }} ريال</strong>
+                        </td>
+                        <td>{{ "%.2f"|format(invoice.paid_amount) }} ريال</td>
+                        <td>
+                            {% if invoice.remaining_amount > 0 %}
+                                <span class="text-danger">{{ "%.2f"|format(invoice.remaining_amount) }} ريال</span>
+                            {% else %}
+                                <span class="text-success">0.00 ريال</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if invoice.status == 'paid' %}
+                                <span class="badge bg-success">مدفوعة</span>
+                            {% elif invoice.status == 'pending' %}
+                                <span class="badge bg-warning">معلقة</span>
+                            {% elif invoice.status == 'overdue' %}
+                                <span class="badge bg-danger">متأخرة</span>
+                            {% elif invoice.status == 'cancelled' %}
+                                <span class="badge bg-secondary">ملغية</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ invoice.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="#" class="btn btn-outline-primary" title="عرض التفاصيل">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="#" class="btn btn-outline-success" title="طباعة">
+                                    <i class="bi bi-printer"></i>
+                                </a>
+                                {% if invoice.status == 'pending' %}
+                                <button class="btn btn-outline-info" onclick="recordPayment({{ invoice.id }})" title="تسجيل دفعة">
+                                    <i class="bi bi-cash"></i>
+                                </button>
+                                {% endif %}
+                                <a href="#" class="btn btn-outline-secondary" title="تعديل">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if invoices.pages > 1 %}
+        <nav aria-label="Invoices pagination">
+            <ul class="pagination justify-content-center">
+                {% if invoices.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('invoices', page=invoices.prev_num, status=status_filter) }}">السابق</a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in invoices.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != invoices.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('invoices', page=page_num, status=status_filter) }}">{{ page_num }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if invoices.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('invoices', page=invoices.next_num, status=status_filter) }}">التالي</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-receipt display-1 text-muted"></i>
+            <h4 class="text-muted mt-3">
+                {% if status_filter %}
+                    لم يتم العثور على فواتير مطابقة للتصفية
+                {% else %}
+                    لا توجد فواتير مسجلة بعد
+                {% endif %}
+            </h4>
+            <p class="text-muted">
+                {% if status_filter %}
+                    جرب تغيير معايير التصفية أو 
+                    <a href="{{ url_for('invoices') }}">عرض جميع الفواتير</a>
+                {% else %}
+                    ابدأ بإنشاء فاتورة جديدة
+                {% endif %}
+            </p>
+            {% if not status_filter %}
+            <a href="{{ url_for('add_invoice') }}" class="btn btn-primary">
+                <i class="bi bi-receipt"></i>
+                إنشاء فاتورة جديدة
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">تسجيل دفعة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="paymentForm">
+                <div class="modal-body">
+                    <input type="hidden" id="invoice_id" name="invoice_id">
+                    
+                    <div class="mb-3">
+                        <label for="amount" class="form-label">المبلغ المدفوع <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="amount" name="amount" step="0.01" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="payment_method" class="form-label">طريقة الدفع <span class="text-danger">*</span></label>
+                        <select class="form-select" id="payment_method" name="payment_method" required>
+                            <option value="">اختر طريقة الدفع</option>
+                            <option value="cash">نقداً</option>
+                            <option value="card">بطاقة ائتمان</option>
+                            <option value="bank_transfer">تحويل بنكي</option>
+                            <option value="insurance">تأمين</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="reference_number" class="form-label">رقم المرجع</label>
+                        <input type="text" class="form-control" id="reference_number" name="reference_number">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="payment_notes" class="form-label">ملاحظات</label>
+                        <textarea class="form-control" id="payment_notes" name="notes" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">تسجيل الدفعة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function recordPayment(invoiceId) {
+    $('#invoice_id').val(invoiceId);
+    $('#paymentModal').modal('show');
+}
+
+$('#paymentForm').submit(function(e) {
+    e.preventDefault();
+    
+    const formData = {
+        invoice_id: $('#invoice_id').val(),
+        amount: $('#amount').val(),
+        payment_method: $('#payment_method').val(),
+        reference_number: $('#reference_number').val(),
+        notes: $('#payment_notes').val()
+    };
+    
+    $.post('/api/payments', formData)
+        .done(function(response) {
+            $('#paymentModal').modal('hide');
+            location.reload();
+        })
+        .fail(function(xhr) {
+            alert('حدث خطأ أثناء تسجيل الدفعة: ' + xhr.responseJSON.message);
+        });
+});
+
+// Clear form when modal is hidden
+$('#paymentModal').on('hidden.bs.modal', function() {
+    $('#paymentForm')[0].reset();
+});
+</script>
+{% endblock %}

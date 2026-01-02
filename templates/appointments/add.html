@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+
+{% block title %}حجز موعد جديد - نظام إدارة العيادات والمستشفيات{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">حجز موعد جديد</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('appointments') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-calendar-plus"></i> تفاصيل الموعد</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="appointmentForm">
+                    <div class="row">
+                        <!-- Patient Selection -->
+                        <div class="col-md-6 mb-3">
+                            <label for="patient_id" class="form-label">المريض <span class="text-danger">*</span></label>
+                            <select class="form-select" id="patient_id" name="patient_id" required>
+                                <option value="">اختر المريض</option>
+                                {% for patient in patients %}
+                                <option value="{{ patient.id }}" {{ 'selected' if request.args.get('patient_id') == patient.id|string }}>
+                                    {{ patient.full_name }} ({{ patient.patient_id }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">
+                                <a href="{{ url_for('add_patient') }}" target="_blank">إضافة مريض جديد</a>
+                            </div>
+                        </div>
+                        
+                        <!-- Doctor Selection -->
+                        <div class="col-md-6 mb-3">
+                            <label for="doctor_id" class="form-label">الطبيب <span class="text-danger">*</span></label>
+                            <select class="form-select" id="doctor_id" name="doctor_id" required>
+                                <option value="">اختر الطبيب</option>
+                                {% for doctor in doctors %}
+                                <option value="{{ doctor.id }}">
+                                    {{ doctor.full_name }}
+                                    {% if doctor.specialization %}
+                                        - {{ doctor.specialization }}
+                                    {% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- Appointment Date and Time -->
+                        <div class="col-md-6 mb-3">
+                            <label for="appointment_date" class="form-label">التاريخ والوقت <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" id="appointment_date" name="appointment_date" required>
+                        </div>
+                        
+                        <!-- Duration -->
+                        <div class="col-md-6 mb-3">
+                            <label for="duration" class="form-label">المدة (بالدقائق)</label>
+                            <select class="form-select" id="duration" name="duration">
+                                <option value="15">15 دقيقة</option>
+                                <option value="30" selected>30 دقيقة</option>
+                                <option value="45">45 دقيقة</option>
+                                <option value="60">60 دقيقة</option>
+                                <option value="90">90 دقيقة</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Appointment Type -->
+                    <div class="mb-3">
+                        <label for="appointment_type" class="form-label">نوع الموعد <span class="text-danger">*</span></label>
+                        <select class="form-select" id="appointment_type" name="appointment_type" required>
+                            <option value="">اختر نوع الموعد</option>
+                            <option value="consultation">استشارة</option>
+                            <option value="follow_up">متابعة</option>
+                            <option value="emergency">طوارئ</option>
+                            <option value="checkup">فحص دوري</option>
+                            <option value="procedure">إجراء طبي</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Notes -->
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">ملاحظات</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="أي ملاحظات إضافية حول الموعد..."></textarea>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a href="{{ url_for('appointments') }}" class="btn btn-secondary">
+                            <i class="bi bi-x"></i>
+                            إلغاء
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check"></i>
+                            حجز الموعد
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Patient Info Card -->
+        <div class="card" id="patientInfoCard" style="display: none;">
+            <div class="card-header">
+                <h6><i class="bi bi-person"></i> معلومات المريض</h6>
+            </div>
+            <div class="card-body" id="patientInfo">
+                <!-- Patient info will be loaded here -->
+            </div>
+        </div>
+        
+        <!-- Doctor Schedule Card -->
+        <div class="card" id="doctorScheduleCard" style="display: none;">
+            <div class="card-header">
+                <h6><i class="bi bi-calendar"></i> جدول الطبيب</h6>
+            </div>
+            <div class="card-body" id="doctorSchedule">
+                <!-- Doctor schedule will be loaded here -->
+            </div>
+        </div>
+        
+        <!-- Guidelines Card -->
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-info-circle"></i> إرشادات الحجز</h6>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <small>
+                        <strong>ملاحظات مهمة:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>تأكد من اختيار الوقت المناسب</li>
+                            <li>يمكن تعديل الموعد لاحقاً</li>
+                            <li>سيتم إرسال تذكير للمريض</li>
+                        </ul>
+                    </small>
+                </div>
+                
+                <h6 class="mt-3">أنواع المواعيد:</h6>
+                <ul class="list-unstyled small">
+                    <li><span class="badge bg-primary">استشارة</span> - زيارة أولى</li>
+                    <li><span class="badge bg-info">متابعة</span> - زيارة متابعة</li>
+                    <li><span class="badge bg-danger">طوارئ</span> - حالة طارئة</li>
+                    <li><span class="badge bg-success">فحص دوري</span> - فحص روتيني</li>
+                    <li><span class="badge bg-warning">إجراء طبي</span> - إجراء محدد</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Set minimum date to today
+    const now = new Date();
+    const minDateTime = now.toISOString().slice(0, 16);
+    $('#appointment_date').attr('min', minDateTime);
+    
+    // Set default date to tomorrow at 9 AM
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(9, 0, 0, 0);
+    $('#appointment_date').val(tomorrow.toISOString().slice(0, 16));
+    
+    // Patient selection change
+    $('#patient_id').change(function() {
+        const patientId = $(this).val();
+        if (patientId) {
+            loadPatientInfo(patientId);
+        } else {
+            $('#patientInfoCard').hide();
+        }
+    });
+    
+    // Doctor selection change
+    $('#doctor_id').change(function() {
+        const doctorId = $(this).val();
+        const appointmentDate = $('#appointment_date').val();
+        if (doctorId && appointmentDate) {
+            loadDoctorSchedule(doctorId, appointmentDate);
+        } else {
+            $('#doctorScheduleCard').hide();
+        }
+    });
+    
+    // Date change
+    $('#appointment_date').change(function() {
+        const doctorId = $('#doctor_id').val();
+        const appointmentDate = $(this).val();
+        if (doctorId && appointmentDate) {
+            loadDoctorSchedule(doctorId, appointmentDate);
+        }
+    });
+    
+    // Form validation
+    $('#appointmentForm').submit(function(e) {
+        const appointmentDate = new Date($('#appointment_date').val());
+        const now = new Date();
+        
+        if (appointmentDate <= now) {
+            e.preventDefault();
+            alert('يجب أن يكون موعد الحجز في المستقبل');
+            return false;
+        }
+        
+        // Check if it's during working hours (8 AM - 6 PM)
+        const hour = appointmentDate.getHours();
+        if (hour < 8 || hour >= 18) {
+            if (!confirm('الموعد خارج ساعات العمل الاعتيادية (8 صباحاً - 6 مساءً). هل تريد المتابعة؟')) {
+                e.preventDefault();
+                return false;
+            }
+        }
+    });
+    
+    // Load patient info if patient_id is in URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const patientId = urlParams.get('patient_id');
+    if (patientId) {
+        $('#patient_id').val(patientId);
+        loadPatientInfo(patientId);
+    }
+});
+
+function loadPatientInfo(patientId) {
+    $.get('/api/patients/' + patientId)
+        .done(function(data) {
+            const patientInfo = `
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>الاسم:</strong></div>
+                    <div class="col-sm-8">${data.full_name}</div>
+                </div>
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>العمر:</strong></div>
+                    <div class="col-sm-8">${data.age} سنة</div>
+                </div>
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>الهاتف:</strong></div>
+                    <div class="col-sm-8">${data.phone || '-'}</div>
+                </div>
+                ${data.allergies ? `
+                <div class="alert alert-warning mt-2">
+                    <small><strong>تحذير:</strong> ${data.allergies}</small>
+                </div>
+                ` : ''}
+            `;
+            $('#patientInfo').html(patientInfo);
+            $('#patientInfoCard').show();
+        })
+        .fail(function() {
+            $('#patientInfoCard').hide();
+        });
+}
+
+function loadDoctorSchedule(doctorId, appointmentDate) {
+    const date = appointmentDate.split('T')[0];
+    
+    $.get('/api/doctors/' + doctorId + '/schedule?date=' + date)
+        .done(function(data) {
+            let scheduleHtml = '<div class="small">';
+            
+            if (data.appointments && data.appointments.length > 0) {
+                scheduleHtml += '<h6>المواعيد المحجوزة:</h6>';
+                scheduleHtml += '<ul class="list-unstyled">';
+                data.appointments.forEach(function(apt) {
+                    const time = new Date(apt.appointment_date).toLocaleTimeString('ar-SA', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    scheduleHtml += `<li><span class="badge bg-secondary">${time}</span> ${apt.patient_name}</li>`;
+                });
+                scheduleHtml += '</ul>';
+            } else {
+                scheduleHtml += '<p class="text-muted">لا توجد مواعيد محجوزة في هذا اليوم</p>';
+            }
+            
+            scheduleHtml += '</div>';
+            $('#doctorSchedule').html(scheduleHtml);
+            $('#doctorScheduleCard').show();
+        })
+        .fail(function() {
+            $('#doctorScheduleCard').hide();
+        });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+
+{% block title %}إنشاء فاتورة جديدة - نظام إدارة العيادات والمستشفيات{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">إنشاء فاتورة جديدة</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('invoices') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-receipt"></i> تفاصيل الفاتورة</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="invoiceForm">
+                    <!-- Patient Selection -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="patient_id" class="form-label">المريض <span class="text-danger">*</span></label>
+                            <select class="form-select" id="patient_id" name="patient_id" required>
+                                <option value="">اختر المريض</option>
+                                {% for patient in patients %}
+                                <option value="{{ patient.id }}" {{ 'selected' if request.args.get('patient_id') == patient.id|string }}>
+                                    {{ patient.full_name }} ({{ patient.patient_id }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="due_date" class="form-label">تاريخ الاستحقاق</label>
+                            <input type="date" class="form-control" id="due_date" name="due_date">
+                        </div>
+                    </div>
+                    
+                    <!-- Invoice Items -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="text-primary">عناصر الفاتورة</h6>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="addInvoiceItem()">
+                                <i class="bi bi-plus"></i>
+                                إضافة عنصر
+                            </button>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-bordered" id="invoiceItemsTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th width="40%">الوصف</th>
+                                        <th width="15%">الكمية</th>
+                                        <th width="20%">السعر الوحدة</th>
+                                        <th width="20%">الإجمالي</th>
+                                        <th width="5%">حذف</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="invoiceItemsBody">
+                                    <!-- Items will be added here -->
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-info">
+                                        <th colspan="3" class="text-end">الإجمالي الكلي:</th>
+                                        <th id="totalAmount">0.00 ريال</th>
+                                        <th></th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Notes -->
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">ملاحظات</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="أي ملاحظات إضافية..."></textarea>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a href="{{ url_for('invoices') }}" class="btn btn-secondary">
+                            <i class="bi bi-x"></i>
+                            إلغاء
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check"></i>
+                            إنشاء الفاتورة
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Patient Info Card -->
+        <div class="card" id="patientInfoCard" style="display: none;">
+            <div class="card-header">
+                <h6><i class="bi bi-person"></i> معلومات المريض</h6>
+            </div>
+            <div class="card-body" id="patientInfo">
+                <!-- Patient info will be loaded here -->
+            </div>
+        </div>
+        
+        <!-- Services Card -->
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-list"></i> الخدمات المتاحة</h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for service in services %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center p-2">
+                        <div>
+                            <strong>{{ service.name }}</strong>
+                            {% if service.description %}
+                            <br><small class="text-muted">{{ service.description }}</small>
+                            {% endif %}
+                        </div>
+                        <div class="text-end">
+                            <div class="text-primary fw-bold">{{ "%.2f"|format(service.price) }} ريال</div>
+                            <button type="button" class="btn btn-sm btn-outline-primary mt-1" 
+                                    onclick="addServiceToInvoice('{{ service.name }}', {{ service.price }})">
+                                إضافة
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Guidelines Card -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6><i class="bi bi-info-circle"></i> إرشادات الفوترة</h6>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <small>
+                        <strong>ملاحظات مهمة:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>تأكد من صحة بيانات المريض</li>
+                            <li>أضف جميع الخدمات المقدمة</li>
+                            <li>يمكن تعديل الفاتورة قبل الدفع</li>
+                            <li>سيتم إنشاء رقم فاتورة تلقائياً</li>
+                        </ul>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let itemCounter = 0;
+
+$(document).ready(function() {
+    // Set default due date to 30 days from now
+    const dueDate = new Date();
+    dueDate.setDate(dueDate.getDate() + 30);
+    $('#due_date').val(dueDate.toISOString().split('T')[0]);
+    
+    // Add initial item
+    addInvoiceItem();
+    
+    // Patient selection change
+    $('#patient_id').change(function() {
+        const patientId = $(this).val();
+        if (patientId) {
+            loadPatientInfo(patientId);
+        } else {
+            $('#patientInfoCard').hide();
+        }
+    });
+    
+    // Load patient info if patient_id is in URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const patientId = urlParams.get('patient_id');
+    if (patientId) {
+        $('#patient_id').val(patientId);
+        loadPatientInfo(patientId);
+    }
+    
+    // Form submission
+    $('#invoiceForm').submit(function(e) {
+        e.preventDefault();
+        
+        // Collect invoice items
+        const items = [];
+        $('#invoiceItemsBody tr').each(function() {
+            const description = $(this).find('.item-description').val();
+            const quantity = $(this).find('.item-quantity').val();
+            const unitPrice = $(this).find('.item-unit-price').val();
+            
+            if (description && quantity && unitPrice) {
+                items.push(description + '|' + quantity + '|' + unitPrice);
+            }
+        });
+        
+        if (items.length === 0) {
+            alert('يجب إضافة عنصر واحد على الأقل للفاتورة');
+            return;
+        }
+        
+        // Add items to form
+        items.forEach(function(item) {
+            $('<input>').attr({
+                type: 'hidden',
+                name: 'items',
+                value: item
+            }).appendTo('#invoiceForm');
+        });
+        
+        // Submit form
+        this.submit();
+    });
+});
+
+function addInvoiceItem(description = '', quantity = 1, unitPrice = 0) {
+    itemCounter++;
+    const row = `
+        <tr id="item-${itemCounter}">
+            <td>
+                <input type="text" class="form-control item-description" value="${description}" placeholder="وصف الخدمة أو المنتج">
+            </td>
+            <td>
+                <input type="number" class="form-control item-quantity" value="${quantity}" min="1" onchange="calculateItemTotal(${itemCounter})">
+            </td>
+            <td>
+                <input type="number" class="form-control item-unit-price" value="${unitPrice}" step="0.01" min="0" onchange="calculateItemTotal(${itemCounter})">
+            </td>
+            <td>
+                <span class="item-total fw-bold">${(quantity * unitPrice).toFixed(2)} ريال</span>
+            </td>
+            <td>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeInvoiceItem(${itemCounter})">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `;
+    
+    $('#invoiceItemsBody').append(row);
+    calculateTotal();
+}
+
+function removeInvoiceItem(itemId) {
+    $(`#item-${itemId}`).remove();
+    calculateTotal();
+}
+
+function calculateItemTotal(itemId) {
+    const row = $(`#item-${itemId}`);
+    const quantity = parseFloat(row.find('.item-quantity').val()) || 0;
+    const unitPrice = parseFloat(row.find('.item-unit-price').val()) || 0;
+    const total = quantity * unitPrice;
+    
+    row.find('.item-total').text(total.toFixed(2) + ' ريال');
+    calculateTotal();
+}
+
+function calculateTotal() {
+    let total = 0;
+    $('.item-total').each(function() {
+        const amount = parseFloat($(this).text().replace(' ريال', '')) || 0;
+        total += amount;
+    });
+    
+    $('#totalAmount').text(total.toFixed(2) + ' ريال');
+}
+
+function addServiceToInvoice(serviceName, servicePrice) {
+    addInvoiceItem(serviceName, 1, servicePrice);
+}
+
+function loadPatientInfo(patientId) {
+    $.get('/api/patients/' + patientId)
+        .done(function(data) {
+            const patientInfo = `
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>الاسم:</strong></div>
+                    <div class="col-sm-8">${data.full_name}</div>
+                </div>
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>رقم المريض:</strong></div>
+                    <div class="col-sm-8">${data.patient_id}</div>
+                </div>
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>الهاتف:</strong></div>
+                    <div class="col-sm-8">${data.phone || '-'}</div>
+                </div>
+                ${data.insurance_provider ? `
+                <div class="row mb-2">
+                    <div class="col-sm-4"><strong>التأمين:</strong></div>
+                    <div class="col-sm-8">${data.insurance_provider}</div>
+                </div>
+                ` : ''}
+            `;
+            $('#patientInfo').html(patientInfo);
+            $('#patientInfoCard').show();
+        })
+        .fail(function() {
+            $('#patientInfoCard').hide();
+        });
+}
+</script>
+{% endblock %}

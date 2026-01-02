@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}إضافة مريض جديد - نظام إدارة العيادات والمستشفيات{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">إضافة مريض جديد</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('patients') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            العودة للقائمة
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-person-plus"></i> بيانات المريض</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <!-- Basic Information -->
+                        <div class="col-md-6 mb-3">
+                            <label for="first_name" class="form-label">الاسم الأول <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="first_name" name="first_name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="last_name" class="form-label">اسم العائلة <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="last_name" name="last_name" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="date_of_birth" class="form-label">تاريخ الميلاد <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="gender" class="form-label">الجنس <span class="text-danger">*</span></label>
+                            <select class="form-select" id="gender" name="gender" required>
+                                <option value="">اختر الجنس</option>
+                                <option value="male">ذكر</option>
+                                <option value="female">أنثى</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Contact Information -->
+                    <h6 class="mt-4 mb-3 text-primary">معلومات الاتصال</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="phone" class="form-label">رقم الهاتف</label>
+                            <input type="tel" class="form-control" id="phone" name="phone">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">البريد الإلكتروني</label>
+                            <input type="email" class="form-control" id="email" name="email">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="address" class="form-label">العنوان</label>
+                        <textarea class="form-control" id="address" name="address" rows="2"></textarea>
+                    </div>
+                    
+                    <!-- Emergency Contact -->
+                    <h6 class="mt-4 mb-3 text-primary">جهة الاتصال في حالات الطوارئ</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="emergency_contact" class="form-label">اسم جهة الاتصال</label>
+                            <input type="text" class="form-control" id="emergency_contact" name="emergency_contact">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="emergency_phone" class="form-label">رقم هاتف الطوارئ</label>
+                            <input type="tel" class="form-control" id="emergency_phone" name="emergency_phone">
+                        </div>
+                    </div>
+                    
+                    <!-- Medical Information -->
+                    <h6 class="mt-4 mb-3 text-primary">المعلومات الطبية</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="blood_type" class="form-label">فصيلة الدم</label>
+                            <select class="form-select" id="blood_type" name="blood_type">
+                                <option value="">اختر فصيلة الدم</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                                <option value="O+">O+</option>
+                                <option value="O-">O-</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="allergies" class="form-label">الحساسية</label>
+                        <textarea class="form-control" id="allergies" name="allergies" rows="2" placeholder="اذكر أي حساسية معروفة للأدوية أو الطعام..."></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="medical_history" class="form-label">التاريخ المرضي</label>
+                        <textarea class="form-control" id="medical_history" name="medical_history" rows="3" placeholder="اذكر أي أمراض مزمنة أو عمليات سابقة..."></textarea>
+                    </div>
+                    
+                    <!-- Insurance Information -->
+                    <h6 class="mt-4 mb-3 text-primary">معلومات التأمين</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="insurance_number" class="form-label">رقم التأمين</label>
+                            <input type="text" class="form-control" id="insurance_number" name="insurance_number">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="insurance_provider" class="form-label">شركة التأمين</label>
+                            <input type="text" class="form-control" id="insurance_provider" name="insurance_provider">
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a href="{{ url_for('patients') }}" class="btn btn-secondary">
+                            <i class="bi bi-x"></i>
+                            إلغاء
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check"></i>
+                            حفظ المريض
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-info-circle"></i> معلومات مهمة</h6>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <small>
+                        <strong>ملاحظة:</strong> سيتم إنشاء رقم مريض تلقائياً عند الحفظ.
+                    </small>
+                </div>
+                
+                <h6 class="mt-3">الحقول المطلوبة:</h6>
+                <ul class="list-unstyled small">
+                    <li><i class="bi bi-check text-success"></i> الاسم الأول</li>
+                    <li><i class="bi bi-check text-success"></i> اسم العائلة</li>
+                    <li><i class="bi bi-check text-success"></i> تاريخ الميلاد</li>
+                    <li><i class="bi bi-check text-success"></i> الجنس</li>
+                </ul>
+                
+                <h6 class="mt-3">الحقول الاختيارية:</h6>
+                <ul class="list-unstyled small text-muted">
+                    <li>• معلومات الاتصال</li>
+                    <li>• جهة الاتصال للطوارئ</li>
+                    <li>• المعلومات الطبية</li>
+                    <li>• معلومات التأمين</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Calculate age when date of birth changes
+    $('#date_of_birth').change(function() {
+        var dob = new Date($(this).val());
+        var today = new Date();
+        var age = Math.floor((today - dob) / (365.25 * 24 * 60 * 60 * 1000));
+        
+        if (age >= 0 && age <= 150) {
+            // Show age preview
+            var ageText = age + ' سنة';
+            if (!$('#age-preview').length) {
+                $(this).after('<small id="age-preview" class="form-text text-muted">العمر: ' + ageText + '</small>');
+            } else {
+                $('#age-preview').text('العمر: ' + ageText);
+            }
+        }
+    });
+    
+    // Form validation
+    $('form').submit(function(e) {
+        var isValid = true;
+        var requiredFields = ['first_name', 'last_name', 'date_of_birth', 'gender'];
+        
+        requiredFields.forEach(function(field) {
+            var input = $('#' + field);
+            if (!input.val().trim()) {
+                input.addClass('is-invalid');
+                isValid = false;
+            } else {
+                input.removeClass('is-invalid');
+            }
+        });
+        
+        if (!isValid) {
+            e.preventDefault();
+            alert('يرجى ملء جميع الحقول المطلوبة');
+        }
+    });
+    
+    // Remove validation error on input
+    $('input, select, textarea').on('input change', function() {
+        $(this).removeClass('is-invalid');
+    });
+});
+</script>
+{% endblock %}
